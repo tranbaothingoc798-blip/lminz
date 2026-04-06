@@ -1,0 +1,772 @@
+{
+  "version": "2.0",
+  "schema_notes": "This file drives the personalised routine engine. The app should: 1) Identify the user's top 3 concerns by AILabTools score severity, 2) Select the appropriate severity tier per concern, 3) Build a merged routine using the routine_builder skeleton, 4) Apply skin_type and age_group modifiers, 5) Check ingredient_conflicts before finalising.",
+  "routine_builder": {
+    "description": "Core routine skeleton. The app assembles one AM and one PM routine by slotting concern-specific treatments into these fixed positions. Max 5-6 AM steps, max 4-5 PM steps.",
+    "am_skeleton": [
+      { "slot": 1, "category": "cleanser", "required": true },
+      { "slot": 2, "category": "treatment_serum_1", "required": true, "note": "Highest-priority concern treatment" },
+      { "slot": 3, "category": "treatment_serum_2", "required": false, "note": "Secondary concern treatment, only if compatible with slot 2" },
+      { "slot": 4, "category": "eye_treatment", "required": false, "note": "Only if an eye-area concern is in top 3" },
+      { "slot": 5, "category": "moisturizer", "required": true },
+      { "slot": 6, "category": "sunscreen", "required": true }
+    ],
+    "pm_skeleton": [
+      { "slot": 1, "category": "cleanser", "required": true },
+      { "slot": 2, "category": "active_treatment", "required": true, "note": "Primary PM active — retinoid, BHA, or AHA based on top concern" },
+      { "slot": 3, "category": "secondary_treatment", "required": false, "note": "Supportive treatment if no conflict with slot 2" },
+      { "slot": 4, "category": "eye_treatment", "required": false },
+      { "slot": 5, "category": "moisturizer", "required": true }
+    ]
+  },
+  "ingredient_conflicts": {
+    "description": "Rules the app MUST enforce when building merged routines. If two actives conflict, schedule them on alternating nights or separate AM/PM.",
+    "rules": [
+      {
+        "ingredient_a": "retinoid",
+        "ingredient_b": "benzoyl_peroxide",
+        "conflict_type": "degradation",
+        "resolution": "separate_am_pm",
+        "note": "BP degrades retinoids on contact. Use BP in AM, retinoid in PM."
+      },
+      {
+        "ingredient_a": "retinoid",
+        "ingredient_b": "aha",
+        "conflict_type": "irritation",
+        "resolution": "alternate_nights",
+        "note": "Both increase cell turnover. Using together risks barrier damage. Alternate nights."
+      },
+      {
+        "ingredient_a": "retinoid",
+        "ingredient_b": "bha",
+        "conflict_type": "irritation",
+        "resolution": "alternate_nights",
+        "note": "Can be combined once tolerance is established, but start on alternate nights."
+      },
+      {
+        "ingredient_a": "retinoid",
+        "ingredient_b": "vitamin_c_laa",
+        "conflict_type": "ph_incompatibility",
+        "resolution": "separate_am_pm",
+        "note": "L-ascorbic acid at low pH can irritate alongside retinoids. Use vitamin C in AM, retinoid in PM."
+      },
+      {
+        "ingredient_a": "aha",
+        "ingredient_b": "bha",
+        "conflict_type": "over_exfoliation",
+        "resolution": "alternate_nights",
+        "note": "Both are chemical exfoliants. Using together strips the barrier."
+      },
+      {
+        "ingredient_a": "benzoyl_peroxide",
+        "ingredient_b": "vitamin_c_laa",
+        "conflict_type": "oxidation",
+        "resolution": "separate_am_pm",
+        "note": "BP can oxidise L-ascorbic acid, reducing efficacy of both."
+      },
+      {
+        "ingredient_a": "aha",
+        "ingredient_b": "vitamin_c_laa",
+        "conflict_type": "ph_competition",
+        "resolution": "separate_am_pm",
+        "note": "Both need low pH. Layering can cause stinging. Use vitamin C AM, AHA PM."
+      }
+    ]
+  },
+  "concerns": {
+    "forehead_wrinkle": {
+      "display_name": "Forehead Lines",
+      "zone": "forehead",
+      "icon_sf_symbol": "line.3.horizontal",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Your forehead is holding up well — let's keep it that way.",
+          "strategy": "Prevention-focused. Antioxidant protection and sunscreen are your main tools right now.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Antioxidant serum with vitamin C derivative",
+            "key_ingredients": ["vitamin_c_derivative", "niacinamide"],
+            "application": "3-4 drops across forehead and face. Let absorb 60 seconds."
+          },
+          "pm_treatment": {
+            "slot": "secondary_treatment",
+            "product": "Peptide serum",
+            "key_ingredients": ["peptides"],
+            "frequency": "nightly",
+            "application": "Thin layer across forehead. Gentle upward strokes."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Some lines are forming — targeted treatment can visibly improve them.",
+          "strategy": "Active treatment phase. Retinoid introduction plus collagen-supporting actives.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (L-ascorbic acid 15%)",
+            "key_ingredients": ["vitamin_c_laa", "niacinamide"],
+            "application": "Apply to dry skin. Focus on forehead. Wait 2 minutes before moisturiser."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Retinol treatment (0.3%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "3_nights_per_week_increasing",
+            "application": "Pea-sized amount for full face. Start 3 nights/week, build to nightly over 6-8 weeks."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Deep lines detected — consistent treatment will make a real difference.",
+          "strategy": "Intensive repair. Higher-strength retinoid, peptide stacking, and rigorous sun protection.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (L-ascorbic acid 20%)",
+            "key_ingredients": ["vitamin_c_laa"],
+            "application": "5 drops across forehead and face. Critical to use before sunscreen daily."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Retinaldehyde or prescription-strength retinoid (0.05-0.1%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "nightly_when_tolerated",
+            "application": "Pea-sized for full face. Use sandwich method (moisturiser-retinoid-moisturiser) if irritation occurs."
+          },
+          "pm_secondary": {
+            "slot": "secondary_treatment",
+            "product": "Copper peptide serum",
+            "key_ingredients": ["peptides"],
+            "frequency": "non_retinoid_nights",
+            "application": "Apply on nights you skip retinoid, or layer after retinoid once tolerant."
+          }
+        }
+      }
+    },
+    "crows_feet": {
+      "display_name": "Crow's Feet",
+      "zone": "eye_area",
+      "icon_sf_symbol": "eye",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Minimal crow's feet — smart prevention now pays off for years.",
+          "strategy": "Hydration and gentle peptides. The eye area is thin — go easy.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Peptide eye cream",
+            "key_ingredients": ["peptides", "hyaluronic_acid"],
+            "application": "Rice-grain amount per eye. Tap along orbital bone with ring finger."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Hydrating eye cream with ceramides",
+            "key_ingredients": ["ceramides", "panthenol"],
+            "frequency": "nightly",
+            "application": "Gentle tapping motion. Never drag the skin."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Lines are showing when you smile — and starting to stick around after.",
+          "strategy": "Low-strength retinoid introduction for the eye area plus peptide support.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Peptide + niacinamide eye serum",
+            "key_ingredients": ["peptides", "niacinamide"],
+            "application": "Apply before moisturiser. Avoid lash line."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Retinol eye cream (0.1-0.2%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "3_nights_per_week",
+            "application": "Tiny amount. Start 2-3 nights/week. If stinging occurs, reduce frequency."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Deeper crow's feet present — consistent nightly treatment will soften them.",
+          "strategy": "Nightly retinoid for the eye area with peptide alternation and rigorous SPF.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Caffeine + peptide eye serum",
+            "key_ingredients": ["caffeine", "peptides"],
+            "application": "Apply on slightly damp skin for better absorption."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Retinaldehyde eye treatment (0.05%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "nightly_when_tolerated",
+            "application": "Build to nightly over 4-6 weeks. Buffer with eye cream if needed."
+          }
+        }
+      }
+    },
+    "dark_circle": {
+      "display_name": "Dark Circles",
+      "zone": "under_eye",
+      "icon_sf_symbol": "circle.bottomhalf.filled",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Slight shadowing — mostly a hydration and circulation issue.",
+          "strategy": "Caffeine for morning de-puffing plus barrier hydration.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Caffeine eye gel",
+            "key_ingredients": ["caffeine"],
+            "application": "Store in fridge. Apply cold for extra de-puffing."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Hydrating eye cream",
+            "key_ingredients": ["hyaluronic_acid", "ceramides"],
+            "frequency": "nightly",
+            "application": "Thin layer along orbital bone."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Noticeable dark circles — likely a mix of pigmentation and thin skin.",
+          "strategy": "Brightening agents to address melanin plus vascular support.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Vitamin C derivative + caffeine eye serum",
+            "key_ingredients": ["vitamin_c_derivative", "caffeine"],
+            "application": "Apply thinly. Avoid mucosal rim. Follow with tinted SPF for visible light protection."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Tranexamic acid eye treatment",
+            "key_ingredients": ["tranexamic_acid", "niacinamide"],
+            "frequency": "nightly",
+            "application": "Use nightly for minimum 8-12 weeks before evaluating results."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Pronounced dark circles — this takes patience, but topicals can help.",
+          "strategy": "Aggressive brightening with tranexamic acid and vitamin C, plus tinted SPF to prevent worsening.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Brightening eye serum (vitamin C + niacinamide)",
+            "key_ingredients": ["vitamin_c_derivative", "niacinamide", "caffeine"],
+            "application": "Layer under tinted mineral sunscreen. Iron oxides protect from visible-light pigmentation."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Tranexamic acid + azelaic acid eye treatment",
+            "key_ingredients": ["tranexamic_acid", "azelaic_acid"],
+            "frequency": "nightly",
+            "application": "Apply nightly. Expect gradual improvement over 3-6 months. Consistency is everything."
+          }
+        }
+      }
+    },
+    "pores": {
+      "display_name": "Visible Pores",
+      "zone": "cheeks_nose",
+      "icon_sf_symbol": "circle.grid.3x3",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Pores are barely noticeable — easy to keep them that way.",
+          "strategy": "Oil control with niacinamide and consistent cleansing.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Niacinamide serum (5%)",
+            "key_ingredients": ["niacinamide"],
+            "application": "Apply to T-zone and cheeks. Helps regulate oil output all day."
+          },
+          "pm_treatment": {
+            "slot": "secondary_treatment",
+            "product": "BHA toner (0.5%)",
+            "key_ingredients": ["bha"],
+            "frequency": "3_nights_per_week",
+            "application": "Sweep across nose and cheeks with cotton pad."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Pores are visible, especially on the nose and inner cheeks.",
+          "strategy": "BHA to clear congestion plus retinoid to normalise cell turnover.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Niacinamide serum (10%)",
+            "key_ingredients": ["niacinamide"],
+            "application": "Focus on high-sebum zones. Use under oil-free moisturiser."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Salicylic acid leave-on (2%)",
+            "key_ingredients": ["bha"],
+            "frequency": "4_nights_per_week",
+            "application": "Apply to congested areas. On other nights, use retinol (0.2%)."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Enlarged pores with congestion — BHA and retinoid together will transform texture.",
+          "strategy": "Alternating BHA and retinoid nightly for deep pore clearing and long-term refinement.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Niacinamide + zinc serum",
+            "key_ingredients": ["niacinamide"],
+            "application": "Apply generously to oily zones. Matte finish helps through the day."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Alternating: BHA (2%) and retinoid (0.3%)",
+            "key_ingredients": ["bha", "retinoid"],
+            "frequency": "nightly_alternating",
+            "application": "Night 1: BHA. Night 2: Retinoid. Night 3: BHA. Repeat. Skip both if irritation appears."
+          }
+        }
+      }
+    },
+    "acne": {
+      "display_name": "Acne & Breakouts",
+      "zone": "full_face",
+      "icon_sf_symbol": "exclamationmark.circle",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Occasional breakouts — preventive care will keep them in check.",
+          "strategy": "Gentle BHA cleansing and niacinamide to manage oil and prevent clogs.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Niacinamide serum (4-5%)",
+            "key_ingredients": ["niacinamide"],
+            "application": "Apply to full face. Helps reduce oil and inflammation."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Adapalene (0.1%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "3_nights_per_week_increasing",
+            "application": "Pea-sized for full face, not just spots. Prevents future breakouts."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Regular breakouts with some inflammation — time for a proper acne protocol.",
+          "strategy": "Adapalene nightly plus benzoyl peroxide in the morning. The evidence-backed combination.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Benzoyl peroxide (2.5%)",
+            "key_ingredients": ["benzoyl_peroxide"],
+            "application": "Thin layer on acne-prone areas. Start every other morning, build to daily."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Adapalene (0.1%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "nightly_when_tolerated",
+            "application": "Pea-sized for full face. Takes 8-12 weeks to see full results — don't quit early."
+          },
+          "pm_secondary": {
+            "slot": "secondary_treatment",
+            "product": "Azelaic acid (15%)",
+            "key_ingredients": ["azelaic_acid"],
+            "frequency": "non_retinoid_nights",
+            "application": "Targets inflammation and post-acne marks. Use on nights you skip adapalene."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Significant acne activity — topicals can help, but consider seeing a dermatologist too.",
+          "strategy": "Maximum topical protocol. If no improvement in 12 weeks, a dermatologist can offer prescription options.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Benzoyl peroxide wash (5%) + niacinamide serum",
+            "key_ingredients": ["benzoyl_peroxide", "niacinamide"],
+            "application": "Leave BP wash on for 60 seconds then rinse. Follow with niacinamide serum."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Adapalene (0.1-0.3%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "nightly",
+            "application": "Full face, nightly. Buffer with moisturiser if peeling is severe."
+          },
+          "pm_secondary": {
+            "slot": "secondary_treatment",
+            "product": "Azelaic acid (15-20%)",
+            "key_ingredients": ["azelaic_acid"],
+            "frequency": "layered_after_adapalene",
+            "application": "Can be layered over adapalene once tolerance is established."
+          },
+          "professional_note": "If this level of acne hasn't improved after 12 weeks of consistent use, we'd recommend seeing a dermatologist. Prescription options like tretinoin or oral treatments can make a significant difference."
+        }
+      }
+    },
+    "skin_dullness": {
+      "display_name": "Dull Skin",
+      "zone": "full_face",
+      "icon_sf_symbol": "sun.min",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Slight dullness — your glow is just hiding under surface cells.",
+          "strategy": "Vitamin C in the morning and gentle exfoliation at night.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (10-15%)",
+            "key_ingredients": ["vitamin_c_laa"],
+            "application": "Apply to dry skin. You'll notice brighter tone within 2 weeks."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Lactic acid (5%)",
+            "key_ingredients": ["aha"],
+            "frequency": "2_nights_per_week",
+            "application": "Apply after cleansing. Skip on any night you use retinoid."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Your skin has lost its natural radiance — exfoliation and antioxidants will bring it back.",
+          "strategy": "Stronger vitamin C, regular AHA exfoliation, and retinoid for cell turnover.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (15-20%)",
+            "key_ingredients": ["vitamin_c_laa", "niacinamide"],
+            "application": "Apply daily. Non-negotiable for glow."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Alternating: glycolic acid (8%) and retinol (0.2%)",
+            "key_ingredients": ["aha", "retinoid"],
+            "frequency": "nightly_alternating",
+            "application": "Night 1: AHA. Night 2: Retinol. Night 3: Rest (moisturiser only). Repeat."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Significant dullness and texture — your skin needs a reset.",
+          "strategy": "Daily antioxidants, aggressive exfoliation cycling, and retinoid for deep renewal.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (20%) + niacinamide",
+            "key_ingredients": ["vitamin_c_laa", "niacinamide"],
+            "application": "Layer vitamin C first, niacinamide second. Daily without exception."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Retinol (0.3-0.5%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "4_nights_per_week",
+            "application": "Primary resurfacing treatment. Use glycolic acid (10%) on the other nights."
+          }
+        }
+      }
+    },
+    "dehydration": {
+      "display_name": "Dehydrated Skin",
+      "zone": "full_face",
+      "icon_sf_symbol": "drop",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Slight tightness — your barrier just needs a hydration boost.",
+          "strategy": "Add humectant layering and a ceramide moisturiser.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Hyaluronic acid serum",
+            "key_ingredients": ["hyaluronic_acid", "glycerin"],
+            "application": "Apply to damp skin immediately after cleansing."
+          },
+          "pm_treatment": {
+            "slot": "secondary_treatment",
+            "product": "Ceramide barrier cream",
+            "key_ingredients": ["ceramides", "panthenol"],
+            "frequency": "nightly",
+            "application": "Generous layer. Your skin absorbs more overnight."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Your skin is losing water faster than it should — time to repair the barrier.",
+          "strategy": "Multiple humectant layers plus barrier repair. Reduce any harsh actives temporarily.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Multi-weight hyaluronic acid + panthenol serum",
+            "key_ingredients": ["hyaluronic_acid", "panthenol", "glycerin"],
+            "application": "2-3 drops on damp skin. Can layer twice for extra hydration."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Ceramide + cholesterol barrier repair cream",
+            "key_ingredients": ["ceramides"],
+            "frequency": "nightly",
+            "application": "Thick layer. If very dry, seal with a thin layer of petrolatum on worst areas."
+          },
+          "active_adjustment": "Reduce retinoid and acid frequency to 1-2 nights/week until barrier recovers."
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Your skin barrier is compromised — healing this is the priority before anything else.",
+          "strategy": "Pause all actives (retinoids, acids, vitamin C). Focus entirely on barrier repair for 2-4 weeks.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Barrier repair serum (ceramides + panthenol + glycerin)",
+            "key_ingredients": ["ceramides", "panthenol", "glycerin", "hyaluronic_acid"],
+            "application": "Layer generously on damp skin. Follow with rich moisturiser."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Rich barrier repair cream + occlusive",
+            "key_ingredients": ["ceramides", "urea"],
+            "frequency": "nightly",
+            "application": "Apply thick cream layer, then thin petrolatum layer on driest areas. Reassess after 2-4 weeks."
+          },
+          "active_adjustment": "PAUSE all retinoids, AHAs, BHAs, and vitamin C until barrier has recovered. Reintroduce one at a time, lowest concentration, once skin no longer feels tight after cleansing."
+        }
+      }
+    },
+    "nasolabial_fold": {
+      "display_name": "Smile Lines",
+      "zone": "cheeks",
+      "icon_sf_symbol": "face.smiling",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Barely there — prevention is your best move right now.",
+          "strategy": "Antioxidant protection and hydration to keep folds from deepening.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (10-15%)",
+            "key_ingredients": ["vitamin_c_laa"],
+            "application": "Apply extra drop along fold area."
+          },
+          "pm_treatment": {
+            "slot": "secondary_treatment",
+            "product": "Peptide serum",
+            "key_ingredients": ["peptides"],
+            "frequency": "nightly",
+            "application": "Focus on mid-face area from nose to mouth."
+          }
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Lines are visible at rest — retinoid treatment will help soften them.",
+          "strategy": "Retinoid for collagen support plus vitamin C and peptides.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (15-20%)",
+            "key_ingredients": ["vitamin_c_laa"],
+            "application": "Apply to full face with extra attention to fold area."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Retinol (0.3%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "4_nights_per_week",
+            "application": "Pea-sized for full face. Massage upward from fold toward cheekbone."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Deep folds present — topicals can soften the appearance, though some depth is structural.",
+          "strategy": "Maximum retinoid strength plus collagen-supporting actives. Manage expectations — deep folds have a structural component that topicals alone can't fully resolve.",
+          "am_treatment": {
+            "slot": "treatment_serum_1",
+            "product": "Vitamin C serum (20%) + peptide complex",
+            "key_ingredients": ["vitamin_c_laa", "peptides"],
+            "application": "Daily without exception. This combination targets collagen from two angles."
+          },
+          "pm_treatment": {
+            "slot": "active_treatment",
+            "product": "Retinaldehyde (0.05-0.1%)",
+            "key_ingredients": ["retinoid"],
+            "frequency": "nightly_when_tolerated",
+            "application": "Apply nightly. Consider consulting a dermatologist about in-clinic treatments for deeper folds."
+          }
+        }
+      }
+    },
+    "eye_pouch": {
+      "display_name": "Under-Eye Bags",
+      "zone": "under_eye",
+      "icon_sf_symbol": "eye.trianglebadge.exclamationmark",
+      "severity_tiers": {
+        "mild": {
+          "score_range": [0, 39],
+          "headline": "Slight puffiness — mostly fluid retention. Easy to manage.",
+          "strategy": "Caffeine in the morning, lightweight hydration at night. Lifestyle matters here too.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Caffeine eye gel",
+            "key_ingredients": ["caffeine"],
+            "application": "Keep in fridge. Apply cold with gentle pressure from inner to outer corner."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Lightweight peptide eye cream",
+            "key_ingredients": ["peptides", "hyaluronic_acid"],
+            "frequency": "nightly",
+            "application": "Thin layer only — heavy creams can worsen morning puffiness."
+          },
+          "lifestyle_note": "Sleep with head slightly elevated. Reduce sodium intake and stay hydrated."
+        },
+        "moderate": {
+          "score_range": [40, 69],
+          "headline": "Noticeable bags — a combination of fluid and early laxity.",
+          "strategy": "Caffeine for fluid, peptides for firmness. Consistency is key.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Caffeine + green tea eye serum",
+            "key_ingredients": ["caffeine", "green_tea"],
+            "application": "Apply after cool compress (3-5 minutes with cold spoon or gel mask)."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Peptide firming eye cream",
+            "key_ingredients": ["peptides"],
+            "frequency": "nightly",
+            "application": "Use consistently for minimum 12 weeks before evaluating."
+          }
+        },
+        "severe": {
+          "score_range": [70, 100],
+          "headline": "Pronounced under-eye bags — topicals can improve appearance, but structural bags may need professional assessment.",
+          "strategy": "Maximum topical approach for firmness and de-puffing. If bags are primarily structural (fat pad herniation), topicals have limits.",
+          "am_treatment": {
+            "slot": "eye_treatment",
+            "product": "Caffeine + peptide + green tea eye serum",
+            "key_ingredients": ["caffeine", "peptides", "green_tea"],
+            "application": "Apply after 5-minute cold compress. Gentle upward tapping only."
+          },
+          "pm_treatment": {
+            "slot": "eye_treatment",
+            "product": "Retinol eye cream (0.1%) + peptide",
+            "key_ingredients": ["retinoid", "peptides"],
+            "frequency": "nightly",
+            "application": "Builds firmness over time. If bags are structural and persistent, a consultation with a dermatologist or oculoplastic surgeon can assess options."
+          }
+        }
+      }
+    }
+  },
+  "skin_type_modifiers": {
+    "oily": {
+      "cleanser_swap": "Gel or foaming cleanser",
+      "moisturizer_swap": "Oil-free gel moisturiser",
+      "sunscreen_swap": "Matte or gel-finish SPF 50",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Can advance to nightly use faster" },
+        { "ingredient": "bha", "change": "Can use nightly if tolerated" }
+      ],
+      "avoid": ["heavy occlusives in AM", "oil-based serums", "thick cream sunscreens"]
+    },
+    "dry": {
+      "cleanser_swap": "Cream or milk cleanser",
+      "moisturizer_swap": "Rich ceramide cream with cholesterol and fatty acids",
+      "sunscreen_swap": "Moisturising cream SPF 50",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Start 1-2 nights/week, increase slowly" },
+        { "ingredient": "aha", "change": "Use lactic over glycolic (less irritating)" },
+        { "ingredient": "bha", "change": "Reduce frequency, use only on congested zones" }
+      ],
+      "avoid": ["foaming cleansers", "alcohol-heavy toners", "more than 2 active nights in a row initially"]
+    },
+    "combination": {
+      "cleanser_swap": "Gentle gel cleanser (non-stripping)",
+      "moisturizer_swap": "Lightweight lotion (heavier cream on cheeks if needed)",
+      "sunscreen_swap": "Fluid or lightweight lotion SPF 50",
+      "adjustments": [
+        { "ingredient": "bha", "change": "Apply mainly to T-zone, not dry areas" },
+        { "ingredient": "retinoid", "change": "Buffer drier cheek regions with moisturiser first" }
+      ],
+      "avoid": ["applying same products uniformly when zones differ significantly"]
+    },
+    "sensitive": {
+      "cleanser_swap": "Fragrance-free micellar or cream cleanser",
+      "moisturizer_swap": "Minimal-ingredient ceramide cream",
+      "sunscreen_swap": "Mineral SPF 50 (zinc oxide/titanium dioxide)",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Start at lowest concentration, 1 night/week, increase by 1 night every 2 weeks" },
+        { "ingredient": "aha", "change": "Use PHAs instead if AHAs cause stinging" },
+        { "ingredient": "vitamin_c_laa", "change": "Use derivative (e.g. ascorbyl glucoside) instead of L-ascorbic acid if irritation occurs" }
+      ],
+      "avoid": ["fragrance", "denatured alcohol", "physical scrubs", "introducing more than 1 new product per 2 weeks"]
+    },
+    "normal": {
+      "cleanser_swap": "Gentle gel or cream cleanser",
+      "moisturizer_swap": "Balanced moisturiser with ceramides",
+      "sunscreen_swap": "Cosmetically elegant SPF 50",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Standard progression schedule" },
+        { "ingredient": "aha", "change": "Can alternate with retinoid nightly once tolerated" }
+      ],
+      "avoid": ["complacency — normal skin still benefits from consistent SPF and retinoid"]
+    }
+  },
+  "age_group_modifiers": {
+    "18-24": {
+      "philosophy": "Prevention-first. Build good habits now. Your skin has strong collagen — protect it.",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Optional unless acne or early signs. Start with retinol 0.1% if used." },
+        { "ingredient": "vitamin_c_laa", "change": "10-15% is sufficient. Focus on antioxidant defence." },
+        { "ingredient": "peptides", "change": "Low priority — save budget for SPF and vitamin C." }
+      ],
+      "priorities": ["sunscreen", "gentle_cleanser", "niacinamide"],
+      "message": "At your age, SPF is the single most impactful product you can use. Everything else is a bonus."
+    },
+    "25-34": {
+      "philosophy": "Early intervention. This is when prevention meets early treatment.",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Recommended for most users. Start at 0.2-0.3% retinol." },
+        { "ingredient": "vitamin_c_laa", "change": "15-20%. Daily use recommended." },
+        { "ingredient": "peptides", "change": "Good adjunct for eye area." }
+      ],
+      "priorities": ["sunscreen", "retinoid", "vitamin_c_laa", "niacinamide"],
+      "message": "Your late 20s and early 30s are when consistent retinoid use pays the biggest long-term dividends."
+    },
+    "35-44": {
+      "philosophy": "Active treatment. Address visible signs while preventing further damage.",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Core product. Target retinol 0.3-0.5% or retinaldehyde." },
+        { "ingredient": "vitamin_c_laa", "change": "20%. Non-negotiable daily antioxidant." },
+        { "ingredient": "peptides", "change": "Include in routine, especially for eye area and nasolabial region." }
+      ],
+      "priorities": ["retinoid", "sunscreen", "vitamin_c_laa", "peptides"],
+      "message": "Consistency matters more than product count. A focused routine you actually use beats a 12-step routine you skip."
+    },
+    "45+": {
+      "philosophy": "Repair and maintain. Focus on barrier health alongside active treatment.",
+      "adjustments": [
+        { "ingredient": "retinoid", "change": "Essential. Use retinaldehyde 0.05-0.1% or prescription tretinoin if tolerated." },
+        { "ingredient": "vitamin_c_laa", "change": "20%. Daily. Critical for collagen support." },
+        { "ingredient": "ceramides", "change": "Increase priority — barrier function declines with age." },
+        { "ingredient": "peptides", "change": "Include in both AM and PM routines." }
+      ],
+      "priorities": ["retinoid", "sunscreen", "vitamin_c_laa", "ceramides", "peptides"],
+      "message": "Your skin's natural repair processes slow down, so the products you use matter more than ever. Prioritise hydration alongside actives."
+    }
+  },
+  "base_products": {
+    "description": "These fill the required cleanser, moisturiser, and sunscreen slots in every routine. Modified by skin_type_modifiers.",
+    "cleanser": {
+      "default": "Gentle low-pH cleanser",
+      "why": "Removes dirt and oil without disrupting the skin's acid mantle.",
+      "application": "Lukewarm water. Massage 20-30 seconds. Pat dry."
+    },
+    "moisturizer_am": {
+      "default": "Lightweight moisturiser with ceramides and glycerin",
+      "why": "Maintains hydration barrier and improves tolerance to morning actives.",
+      "application": "Apply after serums have absorbed. Enough for a light, non-greasy film."
+    },
+    "moisturizer_pm": {
+      "default": "Barrier-repair moisturiser with ceramides",
+      "why": "Supports overnight recovery and reduces irritation from PM actives.",
+      "application": "Apply as final step (or second-to-last before occlusive if needed)."
+    },
+    "sunscreen": {
+      "default": "Broad-spectrum SPF 50, PA++++",
+      "why": "The single most evidence-backed anti-aging product. Prevents UV damage that drives every concern listed above.",
+      "application": "2-finger-length amount for face. Reapply every 2 hours if outdoors. Daily even on cloudy days."
+    }
+  }
+}
