@@ -1,0 +1,7 @@
+{
+  "concerns": {
+    "My skin looks tired and dull": ["Vitamin C", "Niacinamide"],
+    "Visible pores and texture": ["BHA", "Retinal"],
+    "Fine lines appearing too early": ["Retinoid", "Peptides"]
+  }
+}
